@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POSE Monitor - Dashboard Akuisisi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .chart-container { position: relative; height: 300px; width: 100%; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-slate-200 hidden lg:flex flex-col sticky top-0 h-screen">
+            <div class="p-6 border-b border-slate-200 flex items-center gap-3">
+                <div class="bg-indigo-600 p-2 rounded-lg text-white">
+                    <i data-lucide="layout-dashboard"></i>
+                </div>
+                <span class="font-bold text-xl tracking-tight text-indigo-900">POSE Monitor</span>
+            </div>
+            
+            <nav class="flex-1 p-4 space-y-2">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-indigo-50 text-indigo-700 transition-all">
+                    <i data-lucide="home" class="w-5 h-5"></i> Overview
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 transition-all">
+                    <i data-lucide="map-pin" class="w-5 h-5"></i> Area Performa
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 transition-all">
+                    <i data-lucide="users" class="w-5 h-5"></i> Sales Team
+                </a>
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-500 hover:bg-slate-50 transition-all">
+                    <i data-lucide="calendar" class="w-5 h-5"></i> Tracking Expired
+                </a>
+            </nav>
+
+            <div class="p-4 border-t border-slate-100">
+                <div class="bg-slate-900 rounded-2xl p-4 text-white">
+                    <p class="text-xs text-slate-400 mb-1">Status Sinkronisasi</p>
+                    <div class="flex items-center gap-2">
+                        <div id="sync-indicator" class="w-2 h-2 rounded-full bg-slate-500"></div>
+                        <p id="sync-text" class="text-[10px] font-semibold text-slate-300 uppercase tracking-wider">Offline Mode</p>
+                    </div>
+                    <button onclick="toggleModal(true)" class="mt-3 w-full text-xs bg-white/10 hover:bg-white/20 text-white py-2 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                        <i data-lucide="settings" class="w-3 h-3"></i> Konfigurasi Sheet
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-8 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-slate-800 tracking-tight">Dashboard Akuisisi</h1>
+                    <p class="text-sm text-slate-500">Monitoring seluruh area secara real-time</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="relative hidden md:block">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4"></i>
+                        <input type="text" placeholder="Cari merchant..." class="bg-slate-100 border-none rounded-full py-2 pl-10 pr-4 text-sm w-64 focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                    <button onclick="toggleModal(true)" class="bg-white border border-slate-200 p-2 rounded-full hover:bg-slate-50 text-slate-600 flex items-center gap-2 px-3">
+                        <i data-lucide="database" class="w-4 h-4"></i>
+                        <span class="text-xs font-bold">Sheet Sync</span>
+                    </button>
+                    <button onclick="exportData()" class="bg-indigo-600 text-white px-5 py-2 rounded-full text-sm font-semibold hover:bg-indigo-700 transition-shadow shadow-lg shadow-indigo-200 flex items-center gap-2">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Export Excel
+                    </button>
+                </div>
+            </header>
+
+            <div class="p-8 space-y-8">
+                <!-- Stats Cards -->
+                <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 rounded-2xl bg-indigo-50 text-indigo-600">
+                                <i data-lucide="check-circle"></i>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-600">+12.5%</span>
+                        </div>
+                        <p class="text-slate-500 text-sm font-medium">Total Akuisisi</p>
+                        <h3 id="stat-acquisitions" class="text-2xl font-black text-slate-800">582</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 rounded-2xl bg-emerald-50 text-emerald-600">
+                                <i data-lucide="trending-up"></i>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-600">+8.4%</span>
+                        </div>
+                        <p class="text-slate-500 text-sm font-medium">Estimasi Revenue</p>
+                        <h3 id="stat-revenue" class="text-2xl font-black text-slate-800">Rp 116.400.000</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 rounded-2xl bg-blue-50 text-blue-600">
+                                <i data-lucide="credit-card"></i>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full bg-emerald-50 text-emerald-600">+15.2%</span>
+                        </div>
+                        <p class="text-slate-500 text-sm font-medium">Total Deposit</p>
+                        <h3 id="stat-deposit" class="text-2xl font-black text-slate-800">Rp 291.000.000</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="p-3 rounded-2xl bg-amber-50 text-amber-600">
+                                <i data-lucide="alert-circle"></i>
+                            </div>
+                            <span class="text-xs font-bold px-2 py-1 rounded-full bg-red-50 text-red-600">-2%</span>
+                        </div>
+                        <p class="text-slate-500 text-sm font-medium">Merchant Expired</p>
+                        <h3 id="stat-expired" class="text-2xl font-black text-slate-800">42</h3>
+                    </div>
+                </section>
+
+                <!-- Charts Section -->
+                <section class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-6">Tren Pertumbuhan Akuisisi</h3>
+                        <div class="chart-container">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-6">Distribusi Area</h3>
+                        <div class="chart-container">
+                            <canvas id="areaChart"></canvas>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Ranking Table -->
+                <section class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-50 flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-slate-800">Ranking Performa Area</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-slate-400 text-xs font-black uppercase tracking-wider">
+                                    <th class="px-6 py-4">Area</th>
+                                    <th class="px-6 py-4 text-center">Akuisisi</th>
+                                    <th class="px-6 py-4">Progress Target</th>
+                                    <th class="px-6 py-4 text-right">Revenue</th>
+                                    <th class="px-6 py-4 text-right">Deposit</th>
+                                </tr>
+                            </thead>
+                            <tbody id="area-table-body" class="divide-y divide-slate-50">
+                                <!-- Data will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Expiry & Targets -->
+                <section class="grid grid-cols-1 lg:grid-cols-2 gap-8 pb-10">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm">
+                        <h3 class="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2">
+                            <i data-lucide="calendar" class="text-indigo-600"></i> Monitoring Expired Berlangganan
+                        </h3>
+                        <div id="merchant-list" class="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                            <!-- Merchant list injected here -->
+                        </div>
+                    </div>
+
+                    <div class="bg-indigo-900 p-8 rounded-3xl text-white shadow-xl shadow-indigo-200">
+                        <div class="flex justify-between items-start mb-10">
+                            <div>
+                                <h3 class="text-xl font-bold">Target Penjualan Sales</h3>
+                                <p class="text-indigo-300 text-sm mt-1">Sisa 14 Hari di Bulan Ini</p>
+                            </div>
+                            <div class="bg-white/10 p-3 rounded-2xl">
+                                <i data-lucide="trending-up" class="w-6 h-6"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-8">
+                            <div>
+                                <div class="flex justify-between mb-3 items-end">
+                                    <span class="text-sm font-semibold">Akuisisi Kolektif</span>
+                                    <span class="text-2xl font-black"><span id="target-count">582</span> <span class="text-xs text-indigo-300">/ 800</span></span>
+                                </div>
+                                <div class="h-3 bg-white/10 rounded-full overflow-hidden">
+                                    <div id="target-progress-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-1000" style="width: 72%"></div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-white/5 p-4 rounded-2xl border border-white/10">
+                                    <p class="text-indigo-300 text-xs uppercase font-bold tracking-wider mb-1">Target per Sales</p>
+                                    <p class="text-xl font-bold">10 QR <span class="text-xs font-normal opacity-60">/ Bulan</span></p>
+                                </div>
+                                <div class="bg-white/5 p-4 rounded-2xl border border-white/10">
+                                    <p class="text-indigo-300 text-xs uppercase font-bold tracking-wider mb-1">Bonus Capaian</p>
+                                    <p class="text-xl font-bold text-emerald-400">+15% <span class="text-xs font-normal opacity-60">Incentive</span></p>
+                                </div>
+                            </div>
+                            
+                            <button class="w-full bg-indigo-500 hover:bg-indigo-400 text-white font-bold py-4 rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2">
+                                <i data-lucide="external-link" class="w-4 h-4"></i> Detail Performa Sales
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Configuration -->
+    <div id="modal-overlay" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl w-full max-w-md shadow-2xl overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center bg-indigo-50/50">
+                <div class="flex items-center gap-3 text-indigo-600">
+                    <i data-lucide="database"></i>
+                    <h2 class="font-bold text-slate-800 text-lg">Hubungkan Spreadsheet</h2>
+                </div>
+                <button onclick="toggleModal(false)" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="space-y-2">
+                    <label class="text-xs font-black uppercase text-slate-400 tracking-wider">URL Google Sheets (CSV Export)</label>
+                    <input id="sheet-url-input" type="text" placeholder="https://docs.google.com/spreadsheets/d/.../export?format=csv"
+                        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                </div>
+                <div class="bg-amber-50 rounded-2xl p-4 border border-amber-100 text-[11px] text-amber-700 leading-relaxed">
+                    <p class="font-bold mb-1">Penting:</p>
+                    <p>Pastikan Spreadsheet di-Publish ke Web sebagai CSV. Gunakan header: <b>NamaMerchant, Area, QRSets, ExpiryDate, Status</b>.</p>
+                </div>
+                <div id="error-message" class="hidden p-3 bg-red-50 text-red-600 rounded-xl text-xs font-medium"></div>
+                <button id="sync-button" onclick="syncData()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-indigo-200 flex items-center justify-center gap-2">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Sinkronkan Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logic -->
+    <script>
+        // Mock Data Awal
+        let merchants = [
+            { id: 'M001', name: 'Resto Berkah', area: 'Jakarta Pusat', qrSets: 3, expiryDate: '2024-04-15', status: 'Aktif' },
+            { id: 'M002', name: 'Kopi Kenangan Senja', area: 'Bandung Raya', qrSets: 1, expiryDate: '2024-02-10', status: 'Hampir Habis' },
+            { id: 'M003', name: 'Toko Kelontong Jaya', area: 'Surabaya Timur', qrSets: 5, expiryDate: '2024-08-20', status: 'Aktif' },
+            { id: 'M004', name: 'Laundry Express', area: 'Jakarta Pusat', qrSets: 2, expiryDate: '2024-01-01', status: 'Expired' },
+            { id: 'M005', name: 'Apotek Sehat', area: 'Medan Kota', qrSets: 2, expiryDate: '2025-03-01', status: 'Aktif' },
+        ];
+
+        let areaData = [];
+        let trendChart, areaChart;
+
+        function formatIDR(val) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val);
+        }
+
+        function calculateStats() {
+            // Group by Area
+            const areaMap = {};
+            merchants.forEach(m => {
+                if (!areaMap[m.area]) areaMap[m.area] = { acquisitions: 0, revenue: 0, deposit: 0 };
+                areaMap[m.area].acquisitions += parseInt(m.qrSets);
+                areaMap[m.area].revenue += m.qrSets * 200000;
+                areaMap[m.area].deposit += m.qrSets * 500000;
+            });
+
+            areaData = Object.keys(areaMap).map((name, i) => ({
+                id: i + 1,
+                name,
+                sales: Math.ceil(areaMap[name].acquisitions / 10),
+                acquisitions: areaMap[name].acquisitions,
+                performance: Math.min(100, Math.round((areaMap[name].acquisitions / 200) * 100)),
+                revenue: areaMap[name].revenue,
+                deposit: areaMap[name].deposit
+            }));
+
+            const totalAcq = areaData.reduce((sum, item) => sum + item.acquisitions, 0);
+            document.getElementById('stat-acquisitions').textContent = totalAcq;
+            document.getElementById('stat-revenue').textContent = formatIDR(totalAcq * 200000);
+            document.getElementById('stat-deposit').textContent = formatIDR(totalAcq * 500000);
+            document.getElementById('stat-expired').textContent = merchants.filter(m => m.status === 'Expired').length;
+            document.getElementById('target-count').textContent = totalAcq;
+            document.getElementById('target-progress-bar').style.width = Math.min(100, (totalAcq/800)*100) + '%';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('area-table-body');
+            tbody.innerHTML = areaData.map(area => `
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                    <td class="px-6 py-4">
+                        <span class="font-bold text-slate-700">${area.name}</span>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase">${area.sales} Sales Personnel</p>
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold">${area.acquisitions} QR</span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-3">
+                            <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden w-24">
+                                <div class="h-full bg-indigo-500" style="width: ${area.performance}%"></div>
+                            </div>
+                            <span class="text-xs font-bold text-slate-500">${area.performance}%</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-right text-slate-700 font-bold">${formatIDR(area.revenue)}</td>
+                    <td class="px-6 py-4 text-right text-emerald-600 font-bold">${formatIDR(area.deposit)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderMerchants() {
+            const list = document.getElementById('merchant-list');
+            list.innerHTML = merchants.map(m => `
+                <div class="flex items-center justify-between p-4 rounded-2xl border border-slate-50 hover:bg-slate-50 transition-colors">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold ${m.status === 'Aktif' ? 'bg-emerald-500' : m.status === 'Hampir Habis' ? 'bg-amber-500' : 'bg-red-500'}">
+                            ${m.name.charAt(0)}
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-slate-800 text-sm">${m.name}</h4>
+                            <p class="text-xs text-slate-400">${m.area}</p>
+                            <p class="text-[10px] text-indigo-500 font-bold uppercase mt-0.5">Exp: ${m.expiryDate}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] uppercase font-black px-2 py-1 rounded-md ${m.status === 'Aktif' ? 'bg-emerald-50 text-emerald-600' : m.status === 'Hampir Habis' ? 'bg-amber-50 text-amber-600' : 'bg-red-50 text-red-600'}">
+                            ${m.status}
+                        </span>
+                        <p class="text-xs font-bold mt-1 text-slate-500">${m.qrSets} QR Sets</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function initCharts() {
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            const areaCtx = document.getElementById('areaChart').getContext('2d');
+
+            trendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun'],
+                    datasets: [{
+                        label: 'Akuisisi',
+                        data: [45, 52, 68, 85, 75, 95],
+                        borderColor: '#4F46E5',
+                        borderWidth: 4,
+                        tension: 0.4,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#4F46E5',
+                        fill: true,
+                        backgroundColor: 'rgba(79, 70, 229, 0.05)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { display: false }, x: { grid: { display: false } } }
+                }
+            });
+
+            areaChart = new Chart(areaCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: areaData.map(a => a.name),
+                    datasets: [{
+                        data: areaData.map(a => a.acquisitions),
+                        backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    cutout: '70%'
+                }
+            });
+        }
+
+        function updateCharts() {
+            if (!areaChart) return;
+            areaChart.data.labels = areaData.map(a => a.name);
+            areaChart.data.datasets[0].data = areaData.map(a => a.acquisitions);
+            areaChart.update();
+        }
+
+        // --- Spreadsheet Integration ---
+        function toggleModal(show) {
+            const overlay = document.getElementById('modal-overlay');
+            overlay.classList.toggle('hidden', !show);
+        }
+
+        async function syncData() {
+            const url = document.getElementById('sheet-url-input').value;
+            const btn = document.getElementById('sync-button');
+            const errorDiv = document.getElementById('error-message');
+
+            if (!url) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4 animate-spin"></i> Mensinkronkan...';
+            lucide.createIcons();
+            errorDiv.classList.add('hidden');
+
+            try {
+                let fetchUrl = url;
+                if (url.includes('/edit')) {
+                    fetchUrl = url.replace(/\/edit.*$/, '/export?format=csv');
+                }
+
+                const response = await fetch(fetchUrl);
+                if (!response.ok) throw new Error('Gagal mengakses spreadsheet.');
+                
+                const csvText = await response.text();
+                const lines = csvText.split('\n');
+                const headers = lines[0].split(',').map(h => h.trim());
+                
+                const rawData = lines.slice(1).map(line => {
+                    const values = line.split(',');
+                    return headers.reduce((obj, header, index) => {
+                        obj[header] = values[index]?.trim();
+                        return obj;
+                    }, {});
+                });
+
+                const newMerchants = rawData.filter(d => d.NamaMerchant).map((d, i) => ({
+                    id: d.ID || `S${i}`,
+                    name: d.NamaMerchant,
+                    area: d.Area || 'Tanpa Area',
+                    qrSets: parseInt(d.QRSets) || 1,
+                    expiryDate: d.ExpiryDate || '-',
+                    status: d.Status || 'Aktif'
+                }));
+
+                if (newMerchants.length > 0) {
+                    merchants = newMerchants;
+                    refreshUI();
+                    
+                    document.getElementById('sync-indicator').className = 'w-2 h-2 rounded-full bg-emerald-500';
+                    document.getElementById('sync-text').textContent = 'ONLINE: SHEET SYNCED';
+                    toggleModal(false);
+                }
+            } catch (err) {
+                errorDiv.textContent = err.message;
+                errorDiv.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i> Sinkronkan Sekarang';
+                lucide.createIcons();
+            }
+        }
+
+        // --- Export Excel (CSV) ---
+        function exportData() {
+            const headers = ['Nama Merchant', 'Area', 'QR Sets', 'Expired', 'Status'];
+            const rows = merchants.map(m => [m.name, m.area, m.qrSets, m.expiryDate, m.status]);
+            
+            let csvContent = "data:text/csv;charset=utf-8," 
+                + "LAPORAN AKUISISI POSE\n"
+                + "Tanggal Ekspor: " + new Date().toLocaleString() + "\n\n"
+                + headers.join(",") + "\n"
+                + rows.map(r => r.join(",")).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `Laporan_POSE_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function refreshUI() {
+            calculateStats();
+            renderTable();
+            renderMerchants();
+            updateCharts();
+            lucide.createIcons();
+        }
+
+        // Initialize on load
+        window.onload = () => {
+            refreshUI();
+            initCharts();
+        };
+    </script>
+</body>
+</html>
